@@ -139,6 +139,7 @@ class Blocker @Inject constructor(
     private var lastMinute = 0L
     private var lastPhase: QuickPhase = QuickPhase.Idle
     private var lastAttempt: Pair<String, Long>? = null
+    private var leaving: Pair<String, Long>? = null
     private var started = false
 
     fun start() {
@@ -321,12 +322,18 @@ class Blocker @Inject constructor(
             return true
         }
         val url = currentUrl ?: return false
+        if (leaving?.let { it.first == url.host && SystemClock.elapsedRealtime() < it.second } == true) return false
         val web = decide(Subject.Web(pkg, url, phase), ctx)
         if (web is Decision.Block) {
             present(web, pkg, url.host)
             return true
         }
         return false
+    }
+
+    /** The browser needs a moment to move on from [host]; until then its address bar still shows the blocked page. */
+    fun onLeavingPage(host: String) {
+        scope.launch { leaving = host to SystemClock.elapsedRealtime() + 4 * SECOND }
     }
 
     private fun checkOther(pkg: String) {

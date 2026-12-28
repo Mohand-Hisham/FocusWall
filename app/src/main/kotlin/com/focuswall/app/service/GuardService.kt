@@ -36,7 +36,6 @@ class GuardService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        running = true
         scope.launch {
             val power = getSystemService(PowerManager::class.java)
             while (true) {
@@ -54,8 +53,12 @@ class GuardService : Service() {
         if (Build.VERSION.SDK_INT >= 29 && blocker.locationNeeded() && Permissions.backgroundLocation(this)) {
             type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         }
-        runCatching { ServiceCompat.startForeground(this, Notifications.STATUS_ID, Notifications.status(this), type) }
-            .onFailure { stopSelf() }
+        fun promote(types: Int) =
+            runCatching { ServiceCompat.startForeground(this, Notifications.STATUS_ID, Notifications.status(this), types) }.isSuccess
+        // Android can refuse the location type, for example while location is switched off.
+        val promoted = promote(type) || promote(type and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION.inv())
+        // Only now may the service be stopped: stopping it before this point would crash the app.
+        if (promoted) running = true else stopSelf()
         return START_STICKY
     }
 

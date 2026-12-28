@@ -82,6 +82,7 @@ class BlockActivity : AppCompatActivity() {
 
     /** Moves the browser off the blocked address; otherwise returning to it would show this page again. */
     private fun leavePage(event: BlockEvent) {
+        event.host?.let(blocker::onLeavingPage)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(NEUTRAL_PAGE))
             .setPackage(event.pkg)
             // The same id lets browsers reuse the tab instead of opening another one.

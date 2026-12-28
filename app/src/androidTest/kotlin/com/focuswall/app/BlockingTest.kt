@@ -107,6 +107,11 @@ class BlockingTest {
         assertNull("example.com is not blocked", device.findObject(By.textContains("behind the wall")))
         visit("https://www.example.org/")
         assertNotNull(device.wait(Until.findObject(wall("example.org")) , 30_000) ?: device.findObject(wall("www.example.org")))
+
+        device.findObject(By.text(context.getString(R.string.leave_page))).click()
+        waitFor("Chrome after leaving the page") { device.currentPackageName == CHROME }
+        Thread.sleep(8000)
+        assertNull("The browser has left the blocked page", device.findObject(By.textContains("behind the wall")))
     }
 
     @Test fun strictModeProtectsItsSettingsPageUntilUnlocked() {
