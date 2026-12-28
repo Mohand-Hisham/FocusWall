@@ -1,0 +1,31 @@
+# Progress
+
+All features of the first release are written. Each push builds, tests and publishes the app.
+
+| Phase | State |
+|---|---|
+| 1. Engine and Quick Block | Written |
+| 2. Schedules | Written |
+| 3. Websites and notifications | Written |
+| 4. Strict Mode | Written |
+| 5. Statistics and widgets | Written |
+| 6. Lessons, icons, themes, backup, Arabic | Written |
+
+The phases were written together and committed in this order, so the earlier commits of the first push do not build by themselves.
+
+## How it is checked
+
+- `engine/src/test`: decisions, addresses, calendar, Strict Mode, clock changes, codes, usage counting.
+- `app/src/test`: the main screens in English (light) and Arabic (dark), storage, backup, domain list. Set `SCREENSHOTS=<folder>` to save pictures.
+- `app/src/androidTest`: on an emulator with the real accessibility service: an app is blocked and released, a website is blocked in Chrome, Strict Mode closes FocusWall's own settings page until the PIN is entered.
+- `ci/emulator-checks.sh`: the release APK starts on Android 9 and Android 16 and survives random taps.
+
+## Known limits
+
+- Not tested on a real phone. Vendor settings pages, autostart rules and browsers other than Chrome are based on published view and activity names.
+- Browser updates can rename the address bar. Then websites are not recognised until `BrowserRules.kt` is updated.
+- No map: a location is chosen by "use my current location" or by coordinates, because the app has no internet permission.
+- Purchase screens are recognised only by the activity names of Google Play, Galaxy Store and AppGallery.
+- Picture-in-picture windows are not blocked.
+- Safe mode, a factory reset and a computer with USB debugging can get around any app without system rights. Turning off location or Wi-Fi changes those conditions.
+- Someone who photographs the pairing QR code can create approval codes too.

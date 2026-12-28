@@ -1,0 +1,124 @@
+name: Build and release
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Increases with every build, so each APK installs over the previous one.
+  FOCUSWALL_BUILD: ${{ github.run_number }}
+
+jobs:
+  build:
+    name: Lint, unit tests and APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Lint and unit tests
+        run: ./gradlew :engine:test :app:lintDebug :app:testDebugUnitTest --continue --stacktrace
+      - name: Signed release APK
+        run: |
+          ./gradlew :app:assembleRelease --stacktrace
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/FocusWall.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs out/FocusWall.apk
+          "$tools/aapt2" dump badging out/FocusWall.apk > badging.txt
+          head -3 badging.txt
+          if grep -q android.permission.INTERNET badging.txt; then
+            echo "::error::The APK must not ask for internet access"; exit 1
+          fi
+      - name: Explain failures
+        if: failure()
+        run: python3 ci/annotate.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: out/FocusWall.apk
+          if-no-files-found: error
+
+  emulator:
+    name: Emulator (API ${{ matrix.api }}, ${{ matrix.mode }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 28, mode: smoke }
+          - { api: 36, mode: full }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: out
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the test app
+        if: matrix.mode == 'full'
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Emulator checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash ci/emulator-checks.sh out/FocusWall.apk ${{ matrix.mode }}
+      - name: Explain failures
+        if: failure()
+        run: python3 ci/annotate.py
+
+  release:
+    name: Publish the APK
+    needs: [build, emulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: out
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          flags=(--latest)
+          # Test builds from other branches never replace the main download link.
+          if [ "$BRANCH" != "$MAIN" ]; then flags=(--prerelease --latest=false); fi
+          cat > notes.md <<EOF
+          Version 1.0.$FOCUSWALL_BUILD, built from \`$BRANCH\` at $GITHUB_SHA.
+
+          Open **FocusWall.apk** below on an Android phone (Android 9 or later) to install it.
+          The app is signed with a public testing key. It is for testing, not for Google Play.
+          EOF
+          gh release create "v1.0.$FOCUSWALL_BUILD" out/FocusWall.apk --target "$GITHUB_SHA" --title "FocusWall 1.0.$FOCUSWALL_BUILD" --notes-file notes.md "${flags[@]}"
