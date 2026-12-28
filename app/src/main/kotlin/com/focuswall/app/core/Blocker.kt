@@ -129,6 +129,11 @@ class Blocker @Inject constructor(
     private var adultLoading = false
     @Volatile var controller: ScreenController? = null
 
+    /** Android says the accessibility service is on, yet never connected it. */
+    val serviceStalled: Boolean
+        get() = controller == null && Permissions.accessibility(context) &&
+            SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime() > 20 * SECOND
+
     // The app in front. Touched only on the tracking thread.
     private var currentPkg: String? = null
     private var currentPurchase = false
@@ -139,7 +144,7 @@ class Blocker @Inject constructor(
     private var lastMinute = 0L
     private var lastPhase: QuickPhase = QuickPhase.Idle
     private var lastAttempt: Pair<String, Long>? = null
-    private var leaving: Pair<String, Long>? = null
+    private var leaving: Leaving? = null
     private var started = false
 
     fun start() {
@@ -322,7 +327,7 @@ class Blocker @Inject constructor(
             return true
         }
         val url = currentUrl ?: return false
-        if (leaving?.let { it.first == url.host && SystemClock.elapsedRealtime() < it.second } == true) return false
+        if (isLeaving(url.host)) return false
         val web = decide(Subject.Web(pkg, url, phase), ctx)
         if (web is Decision.Block) {
             present(web, pkg, url.host)
@@ -333,8 +338,23 @@ class Blocker @Inject constructor(
 
     /** The browser needs a moment to move on from [host]; until then its address bar still shows the blocked page. */
     fun onLeavingPage(host: String) {
-        scope.launch { leaving = host to SystemClock.elapsedRealtime() + 4 * SECOND }
+        scope.launch { leaving = Leaving(host, SystemClock.elapsedRealtime()) }
     }
+
+    private class Leaving(val host: String, val since: Long, var seenAt: Long? = null)
+
+    /** Counts from when the browser is back on screen, which can take a while on a slow phone. */
+    private fun isLeaving(host: String): Boolean {
+        val l = leaving ?: return false
+        val now = SystemClock.elapsedRealtime()
+        val seen = l.seenAt ?: now.also { l.seenAt = it }
+        if (host == l.host && now - seen < 10 * SECOND && seen - l.since < MINUTE) return true
+        leaving = null
+        return false
+    }
+
+    /** Known at once this way; the system may report the block page seconds later. */
+    fun onBlockPageShown() = onScreen(context.packageName, null)
 
     private fun checkOther(pkg: String) {
         val decision = decide(Subject.App(pkg, Phase.IN_USE), engineContext()) as? Decision.Block ?: return
@@ -348,7 +368,10 @@ class Blocker @Inject constructor(
         val last = lastAttempt
         if (last != null && last.first == key && elapsed - last.second < 1200) return
         lastAttempt = key to elapsed
-        record(if (host != null) UsageKind.SITE else UsageKind.APP, key, blocked = 1)
+        // On a slow phone the block page may need several tries to appear. That is still one attempt.
+        if (last == null || last.first != key || elapsed - last.second > 3 * SECOND) {
+            record(if (host != null) UsageKind.SITE else UsageKind.APP, key, blocked = 1)
+        }
         _lastBlock.value = BlockEvent(decision, pkg, installed.label(pkg), host, clock.now())
         runCatching { context.startActivity(BlockActivityIntents.show(context)) }
         // If the block page could not appear, leave the app at least.

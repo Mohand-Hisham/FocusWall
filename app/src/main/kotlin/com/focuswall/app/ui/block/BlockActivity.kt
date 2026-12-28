@@ -75,6 +75,11 @@ class BlockActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        blocker.onBlockPageShown()
+    }
+
     private fun goHome() {
         startActivity(BlockActivityIntents.home())
         finish()

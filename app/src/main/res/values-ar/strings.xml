@@ -468,6 +468,7 @@
     <string name="widget_quick_description">بدء الحظر السريع وإيقافه</string>
     <string name="widget_strict_description">معرفة ما إذا كان الوضع الصارم مفعّلًا</string>
     <string name="widget_usage_description">وقت الشاشة اليوم والتطبيق الأكثر استخدامًا</string>
+    <string name="service_stalled">خدمة إمكانية الوصول مفعّلة لكن Android لم يشغّلها. أوقفها ثم شغّلها من جديد. إذا لم ينفع ذلك فأعد تشغيل الهاتف.</string>
     <plurals name="condition_launches_daily">
         <item quantity="zero">بعد %d مرة فتح في اليوم</item>
         <item quantity="one">بعد %d مرة فتح في اليوم</item>

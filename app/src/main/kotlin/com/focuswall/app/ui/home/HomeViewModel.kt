@@ -68,7 +68,7 @@ class HomeViewModel @Inject constructor(
                 })
             },
             strictLocked = blocker.strictLocked(),
-            missing = Health.missing(context, rules),
+            missing = Health.missing(context, rules) + listOf(Health.ACCESSIBILITY).filter { blocker.serviceStalled },
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(2000), null)
 

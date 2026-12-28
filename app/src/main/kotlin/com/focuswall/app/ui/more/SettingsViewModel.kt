@@ -47,6 +47,8 @@ class SettingsViewModel @Inject constructor(
     val strictActive = blocker.rules.map { it?.strict != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val approvals = store.approvals.flow.map { it.orEmpty() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val serviceStalled: Boolean get() = blocker.serviceStalled
+
     fun edit(onResult: (Boolean) -> Unit = {}, change: (AppSettings) -> AppSettings) {
         viewModelScope.launch { onResult(blocker.saveSettings(change)) }
     }

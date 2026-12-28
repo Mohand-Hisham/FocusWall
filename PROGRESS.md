@@ -19,6 +19,7 @@ The phases were written together and committed in this order, so the earlier com
 - `app/src/test`: the main screens in English (light) and Arabic (dark), storage, backup, domain list. Set `SCREENSHOTS=<folder>` to save pictures.
 - `app/src/androidTest`: on an emulator with the real accessibility service: an app is blocked and released, a website is blocked in Chrome, Strict Mode closes FocusWall's own settings page until the PIN is entered.
 - `ci/emulator-checks.sh`: the release APK starts on Android 9 and Android 16 and survives random taps.
+- On a machine without hardware acceleration, run the device tests with `adb shell am instrument -w -e slowness 5 ...`. Chrome needs a working connection for the website test: it reloads its own error pages, which cancels "Leave this page".
 
 ## Known limits
 

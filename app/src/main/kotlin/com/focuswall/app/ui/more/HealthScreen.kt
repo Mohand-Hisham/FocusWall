@@ -71,6 +71,12 @@ fun HealthScreen(onBack: () -> Unit, model: SettingsViewModel = hiltViewModel())
             Arrangement.spacedBy(12.dp),
         ) {
             Hint(stringResource(R.string.health_intro))
+            if (model.serviceStalled) {
+                Panel(color = MaterialTheme.colorScheme.errorContainer) {
+                    Text(stringResource(R.string.service_stalled), color = MaterialTheme.colorScheme.onErrorContainer)
+                    OutlinedButton({ Health.ACCESSIBILITY.open(context) }) { Text(stringResource(R.string.set_up)) }
+                }
+            }
             if (Build.VERSION.SDK_INT >= 33 && Health.entries.any { it.restricted && !it.granted(context) }) RestrictedSettingsHelp()
             for (h in Health.entries) HealthRow(h, h.granted(context)) { explaining = h }
             Vendor.current()?.let { VendorPanel(it) }

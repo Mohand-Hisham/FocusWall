@@ -38,10 +38,18 @@ class BlockingTest {
     private val blocker get() = (context.applicationContext as App).blocker
     private lateinit var device: UiDevice
 
+    /** Emulators without hardware acceleration need far longer: pass "slowness" as a runner argument. */
+    private val slowness = InstrumentationRegistry.getArguments().getString("slowness")?.toLong() ?: 1
+
     @Before fun enableService() {
         // Without this flag, UI tests switch every accessibility service off.
         Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
         device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        if (blocker.controller == null) {
+            // Starting a test stops the app. Android reconnects the service only when the setting really changes.
+            device.executeShellCommand("settings delete secure enabled_accessibility_services")
+            Thread.sleep(1000 * slowness)
+        }
         device.executeShellCommand("settings put secure enabled_accessibility_services ${context.packageName}/com.focuswall.app.service.WallAccessibilityService")
         device.executeShellCommand("settings put secure accessibility_enabled 1")
         runBlocking { blocker.ready() }
@@ -57,7 +65,7 @@ class BlockingTest {
     }
 
     private fun waitFor(what: String, millis: Long = 20_000, condition: () -> Boolean) {
-        val end = System.currentTimeMillis() + millis
+        val end = System.currentTimeMillis() + millis * slowness
         while (!condition()) {
             assertTrue("Timed out waiting for $what. In front: ${device.currentPackageName}", System.currentTimeMillis() < end)
             Thread.sleep(200)
@@ -76,7 +84,7 @@ class BlockingTest {
 
     @Test fun mainScreenOpens() {
         open(Intent(context, MainActivity::class.java))
-        assertNotNull(device.wait(Until.findObject(By.pkg(context.packageName)), 20_000))
+        assertNotNull(device.wait(Until.findObject(By.pkg(context.packageName)), 20_000 * slowness))
         waitFor("a first screen") { device.hasObject(By.text(context.getString(R.string.get_started))) || device.hasObject(By.text(context.getString(R.string.quick_block))) }
     }
 
@@ -87,13 +95,13 @@ class BlockingTest {
         quick(BlockTargets(apps = setOf(pkg)))
         open(launch)
         waitFor("the block page") { device.currentPackageName == context.packageName }
-        assertNotNull(device.wait(Until.findObject(By.textContains("behind the wall")), 10_000))
+        assertNotNull(device.wait(Until.findObject(By.textContains("behind the wall")), 10_000 * slowness))
 
         runBlocking { assertTrue(blocker.stopQuick()) }
         device.pressHome()
         open(launch)
         waitFor("$pkg to open") { device.currentPackageName == pkg }
-        Thread.sleep(4000)
+        Thread.sleep(4000 * slowness)
         assertFalse(device.hasObject(By.textContains("behind the wall")))
     }
 
@@ -103,14 +111,14 @@ class BlockingTest {
         quick(BlockTargets(websites = setOf("example.org")))
         visit("https://example.com/")
         waitFor("Chrome") { device.currentPackageName == CHROME }
-        Thread.sleep(6000)
+        Thread.sleep(6000 * slowness)
         assertNull("example.com is not blocked", device.findObject(By.textContains("behind the wall")))
         visit("https://www.example.org/")
-        assertNotNull(device.wait(Until.findObject(wall("example.org")) , 30_000) ?: device.findObject(wall("www.example.org")))
+        assertNotNull(device.wait(Until.findObject(wall("example.org")) , 30_000 * slowness) ?: device.findObject(wall("www.example.org")))
 
         device.findObject(By.text(context.getString(R.string.leave_page))).click()
         waitFor("Chrome after leaving the page") { device.currentPackageName == CHROME }
-        Thread.sleep(8000)
+        Thread.sleep(8000 * slowness)
         assertNull("The browser has left the blocked page", device.findObject(By.textContains("behind the wall")))
     }
 
@@ -131,7 +139,7 @@ class BlockingTest {
         device.pressHome()
         open(info)
         waitFor("the app info page") { device.currentPackageName == "com.android.settings" }
-        Thread.sleep(4000)
+        Thread.sleep(4000 * slowness)
         assertTrue(device.currentPackageName == "com.android.settings")
     }
 
