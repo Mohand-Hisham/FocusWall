@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="lesson_titles">
+        <item>Notice the reach</item>
+        <item>Make it one step harder</item>
+        <item>One thing in front of you</item>
+        <item>Notifications are invitations</item>
+        <item>Feeds have no last page</item>
+        <item>Give the evening an edge</item>
+        <item>Let yourself be bored</item>
+        <item>Replace, do not only remove</item>
+        <item>Slips are information</item>
+        <item>Decide what the time is for</item>
+    </string-array>
+    <string-array name="lesson_bodies">
+        <item>Before you change a habit, look at it. Many phone checks start without a decision: the hand moves, the screen lights up, and only then do you wonder what you wanted.\n\nThe moment before the reach is where change is possible. It usually has a trigger, such as a pause in work, an awkward silence, a hard sentence or simply sitting down. You do not need to fight it yet. Seeing it clearly is already a different way of using your phone.</item>
+        <item>Willpower gets tired, but distance does not. A phone in another room is easier to ignore than one beside your hand, even when both are silent.\n\nSmall obstacles work because most checks are not important enough to deserve effort. Moving an icon off the first screen, signing out of a website, or having a wall in front of an app gives you a second to choose. That second is often enough.</item>
+        <item>When you switch tasks, part of your attention stays behind with the last one. A quick look at a message can therefore cost more than the few seconds it takes, because you have to find your place again.\n\nYou cannot avoid every interruption, but you can decide when to be open to them. Protect one block of time for one piece of work, and let the rest wait at its edge.</item>
+        <item>A notification is someone else’s suggestion about what you should do now. Some are worth it: a call from family, a message you are waiting for. Many only want you back in an app.\n\nTreat them like invitations and be selective. If a kind of notification has not helped you in the past week, you can do without it.</item>
+        <item>A book ends, a meal ends, even a film ends. A feed does not. Without a natural stopping point, stopping becomes your job, at the very moment you are least alert.\n\nSo decide the end before you begin. A limit you set in the morning is made by the rested you. The evening you only has to accept it.</item>
+        <item>Phones are good at making late feel early. One more video, one more reply, and the time you meant for sleep has gone. What you watch matters too: a tense discussion keeps the mind busy long after the screen is dark.\n\nA fixed edge helps more than a good intention. When the same time every night belongs to quiet things, you stop negotiating.</item>
+        <item>Queues, lifts and bus rides used to be empty. Now each gap can be filled at once, and we lose practice at waiting. Yet idle moments are when thoughts connect and plans surface.\n\nBoredom feels uncomfortable for a minute or two and then changes into something else. You only find out what if you stay.</item>
+        <item>A habit does something for you: it relaxes, distracts, or makes you feel connected. If you take it away and leave a hole, something similar will fill it.\n\nAsk what you are really looking for. If it is rest, a short walk may serve you better. If it is company, one real conversation is worth many short reactions. Keep the need and change the answer.</item>
+        <item>You will open the app you meant to avoid. That is not proof that you failed; it shows where the wall has a gap. Was it a time you had not planned for, a feeling, a certain place?\n\nPeople who change a habit are rarely those who never slip. They are the ones who come back quickly and adjust one thing.</item>
+        <item>Less screen time is not a goal in itself. An hour saved and not noticed will soon be gone again. The change lasts when the time belongs to something: a skill, a person, a book, sleep.\n\nName it in advance and make it easy to begin. The wall keeps things out. What you grow behind it is up to you.</item>
+    </string-array>
+    <string-array name="lesson_steps">
+        <item>Each time you pick up your phone, say quietly what you are picking it up for. If there is no answer, put it back.</item>
+        <item>Choose the app that takes most of your time and add one obstacle: move it, sign out, or put it in a schedule.</item>
+        <item>Pick one task and start a 25-minute timer in Quick Block. Write down anything that comes to mind and look at it afterwards.</item>
+        <item>Look at the last ten notifications you received. Turn off or block the ones that did not need you.</item>
+        <item>Give one endless app a daily limit. Choose a number slightly below what your statistics show today.</item>
+        <item>Create the “Quiet night” schedule, and charge your phone away from the bed tonight.</item>
+        <item>The next time you wait for something, leave the phone in your pocket until it is over.</item>
+        <item>Write one line: “When I want to open …, I will … instead.” Put it where you usually hold your phone.</item>
+        <item>Look at yesterday in your statistics. Find the hour that went differently than you wanted and change one schedule for it.</item>
+        <item>Choose one thing for the next free half hour and put what you need for it on the table now.</item>
+    </string-array>
+</resources>

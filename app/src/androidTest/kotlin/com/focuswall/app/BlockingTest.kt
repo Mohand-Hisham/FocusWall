@@ -1,0 +1,141 @@
+package com.focuswall.app
+
+import android.app.UiAutomation
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.focuswall.app.ui.MainActivity
+import com.focuswall.engine.BlockTargets
+import com.focuswall.engine.PinHash
+import com.focuswall.engine.QuickBlock
+import com.focuswall.engine.QuickMode
+import com.focuswall.engine.StrictConfig
+import com.focuswall.engine.UnlockGoal
+import com.focuswall.engine.UnlockMethod
+import com.focuswall.engine.UnlockProof
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Runs on an emulator with the real accessibility service switched on. */
+@RunWith(AndroidJUnit4::class)
+class BlockingTest {
+    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val blocker get() = (context.applicationContext as App).blocker
+    private lateinit var device: UiDevice
+
+    @Before fun enableService() {
+        // Without this flag, UI tests switch every accessibility service off.
+        Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+        device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        device.executeShellCommand("settings put secure enabled_accessibility_services ${context.packageName}/com.focuswall.app.service.WallAccessibilityService")
+        device.executeShellCommand("settings put secure accessibility_enabled 1")
+        runBlocking { blocker.ready() }
+        waitFor("the accessibility service to connect") { blocker.controller != null }
+        device.pressHome()
+    }
+
+    @After fun cleanUp() = runBlocking {
+        blocker.unlock(UnlockProof.Pin(PIN), UnlockGoal.End)
+        blocker.stopQuick()
+        device.pressHome()
+        Unit
+    }
+
+    private fun waitFor(what: String, millis: Long = 20_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + millis
+        while (!condition()) {
+            assertTrue("Timed out waiting for $what. In front: ${device.currentPackageName}", System.currentTimeMillis() < end)
+            Thread.sleep(200)
+        }
+    }
+
+    private fun open(intent: Intent) =
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+
+    private fun quick(targets: BlockTargets) = runBlocking {
+        assertTrue(blocker.saveQuick { QuickBlock(targets, QuickMode.OPEN) })
+        assertTrue(blocker.startQuick())
+    }
+
+    private fun wall(name: String) = By.text(context.getString(R.string.blocked_title, name))
+
+    @Test fun mainScreenOpens() {
+        open(Intent(context, MainActivity::class.java))
+        assertNotNull(device.wait(Until.findObject(By.pkg(context.packageName)), 20_000))
+        waitFor("a first screen") { device.hasObject(By.text(context.getString(R.string.get_started))) || device.hasObject(By.text(context.getString(R.string.quick_block))) }
+    }
+
+    @Test fun blockedAppIsReplacedByTheWallAndOpensAgainAfterwards() {
+        val launch = CANDIDATES.firstNotNullOf { context.packageManager.getLaunchIntentForPackage(it) }
+        val pkg = launch.`package` ?: launch.component!!.packageName
+        Log.i("BlockingTest", "Blocking $pkg")
+        quick(BlockTargets(apps = setOf(pkg)))
+        open(launch)
+        waitFor("the block page") { device.currentPackageName == context.packageName }
+        assertNotNull(device.wait(Until.findObject(By.textContains("behind the wall")), 10_000))
+
+        runBlocking { assertTrue(blocker.stopQuick()) }
+        device.pressHome()
+        open(launch)
+        waitFor("$pkg to open") { device.currentPackageName == pkg }
+        Thread.sleep(4000)
+        assertFalse(device.hasObject(By.textContains("behind the wall")))
+    }
+
+    @Test fun blockedWebsiteIsRecognisedInChrome() {
+        assertNotNull("The emulator image must contain Chrome", context.packageManager.getLaunchIntentForPackage(CHROME))
+        fun visit(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(CHROME))
+        quick(BlockTargets(websites = setOf("example.org")))
+        visit("https://example.com/")
+        waitFor("Chrome") { device.currentPackageName == CHROME }
+        Thread.sleep(6000)
+        assertNull("example.com is not blocked", device.findObject(By.textContains("behind the wall")))
+        visit("https://www.example.org/")
+        assertNotNull(device.wait(Until.findObject(wall("example.org")) , 30_000) ?: device.findObject(wall("www.example.org")))
+    }
+
+    @Test fun strictModeProtectsItsSettingsPageUntilUnlocked() {
+        val info = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+        quick(BlockTargets(apps = setOf("com.example.none")))
+        runBlocking {
+            assertTrue(blocker.startStrict(StrictConfig(UnlockMethod.PIN, PinHash.create(PIN), preventUninstall = true)))
+            assertFalse("Quick Block must stay on", blocker.stopQuick())
+        }
+        open(info)
+        waitFor("the app info page to be closed") { device.hasObject(By.textContains("behind the wall")) }
+
+        runBlocking {
+            assertNotNull(blocker.unlock(UnlockProof.Pin("0000"), UnlockGoal.End).error)
+            assertNull(blocker.unlock(UnlockProof.Pin(PIN), UnlockGoal.End).session)
+        }
+        device.pressHome()
+        open(info)
+        waitFor("the app info page") { device.currentPackageName == "com.android.settings" }
+        Thread.sleep(4000)
+        assertTrue(device.currentPackageName == "com.android.settings")
+    }
+
+    private companion object {
+        const val PIN = "4821"
+        const val CHROME = "com.android.chrome"
+        val CANDIDATES = listOf(
+            "com.google.android.youtube", "com.google.android.apps.maps", "com.google.android.calendar",
+            "com.android.calendar", "com.android.gallery3d", CHROME,
+        )
+    }
+}
