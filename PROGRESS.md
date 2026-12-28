@@ -1,6 +1,6 @@
 # Progress
 
-All features of the first release are written. Each push builds, tests and publishes the app.
+All features of the first release are written. The workflow is meant to build, test and publish every push; see the state of testing below.
 
 | Phase | State |
 |---|---|
@@ -20,6 +20,11 @@ The phases were written together and committed in this order, so the earlier com
 - `app/src/androidTest`: on an emulator with the real accessibility service: an app is blocked and released, a website is blocked in Chrome, Strict Mode closes FocusWall's own settings page until the PIN is entered.
 - `ci/emulator-checks.sh`: the release APK starts on Android 9 and Android 16 and survives random taps.
 - On a machine without hardware acceleration, run the device tests with `adb shell am instrument -w -e slowness 5 ...`. Chrome needs a working connection for the website test: it reloads its own error pages, which cancels "Leave this page".
+
+## State of testing
+
+- 28 December 2026, version 1.0.4: lint and all unit tests pass. On an Android 9 emulator the device tests pass, the release APK starts, survives 350 random events, and updates over an older version. The blocking service returns after a restart, an update and process death.
+- The GitHub workflow has not run yet. GitHub refuses to start jobs: "your account is locked due to a billing issue". Until that is solved, nothing has been tested on Android 16, and releases have to be published by hand.
 
 ## Known limits
 
