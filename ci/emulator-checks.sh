@@ -34,5 +34,12 @@ if [ "$mode" = full ]; then
   adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
   adb shell am set-debug-app --persistent com.android.chrome
   adb uninstall "$pkg"
-  ./gradlew :app:connectedDebugAndroidTest --stacktrace
+  adb logcat -G 16M; adb logcat -c
+  ./gradlew :app:connectedDebugAndroidTest || {
+    echo "== Screens at the end of each test"
+    adb logcat -d -s ScreenDump:I TestRunner:I BlockingTest:I | cut -c1-400
+    echo "== Page starts and crashes"
+    adb logcat -d | grep -E "ActivityTaskManager: START|FATAL EXCEPTION|Background activity" | cut -c1-400 | tail -80
+    exit 1
+  }
 fi

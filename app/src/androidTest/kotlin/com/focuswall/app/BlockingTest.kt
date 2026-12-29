@@ -32,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.time.Instant
 
 /** Runs on an emulator with the real accessibility service switched on. */
@@ -60,7 +61,19 @@ class BlockingTest {
         device.pressHome()
     }
 
+    /** What was on screen when the test ended, for the log of a failed build. */
+    private fun logScreen() {
+        val xml = ByteArrayOutputStream().also { runCatching { device.dumpWindowHierarchy(it) } }.toString()
+        Log.i("ScreenDump", "==== front ${device.currentPackageName}")
+        Regex("<node[^>]*>").findAll(xml).map { it.value }.forEach { node ->
+            fun value(name: String) = Regex(" $name=\"([^\"]*)\"").find(node)?.groupValues?.get(1).orEmpty()
+            val seen = listOf("text", "content-desc", "resource-id").map(::value)
+            if (seen.any { it.isNotEmpty() }) Log.i("ScreenDump", "${value("package")} ${value("class")} $seen")
+        }
+    }
+
     @After fun cleanUp() = runBlocking {
+        logScreen()
         blocker.unlock(UnlockProof.Pin(PIN), UnlockGoal.End)
         blocker.stopQuick()
         device.pressHome()

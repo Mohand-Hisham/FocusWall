@@ -56,9 +56,10 @@ object ScreenRules {
 
     /**
      * True for a system page that can stop, uninstall or switch off this app. A plain app list also shows the
-     * app's name, so the name alone is not enough.
+     * app's name, so the name alone is not enough. Newer Android versions draw app info without view ids and under
+     * a general class name; there the page is known by its buttons, with [controls] as the phone's own labels.
      */
-    fun isOwnAppControl(screen: ScreenInfo, appLabel: String): Boolean {
+    fun isOwnAppControl(screen: ScreenInfo, appLabel: String, controls: Set<String> = emptySet()): Boolean {
         if (screen.texts.none { it.contains(appLabel, ignoreCase = true) }) return false
         val cls = screen.className.lowercase()
         if (screen.pkg in installerPackages) {
@@ -67,8 +68,13 @@ object ScreenRules {
         }
         if (screen.pkg !in settingsPackages) return false
         if (sensitiveClassHints.any { it in cls }) return true
-        return screen.viewIds.any { it.substringAfterLast('/') in sensitiveIds }
+        if (screen.viewIds.any { it.substringAfterLast('/') in sensitiveIds }) return true
+        return screen.texts.any { t -> (controls + controlWords).any { t.trim().equals(it, ignoreCase = true) } }
     }
+
+    /** String resources of the Settings app that label the buttons on an app info page. */
+    val controlLabelResources = listOf("force_stop", "uninstall_text")
+    private val controlWords = setOf("Force stop", "Uninstall", "فرض الإيقاف", "إيقاف إجباري", "إلغاء التثبيت")
 
     private val uninstallWords = listOf("uninstall", "إلغاء التثبيت", "إلغاء تثبيت", "إزالة التطبيق")
 

@@ -38,6 +38,13 @@ class ClockAndScreenTest {
         assertFalse(s("com.android.settings", "x.InstalledAppDetailsTop", listOf("Gmail")))
         assertTrue(s("com.google.android.packageinstaller", "x.UninstallerActivity", listOf("FocusWall")))
         assertFalse(s("com.google.android.packageinstaller", "x.PackageInstallerActivity", listOf("FocusWall", "Update")))
+        // Android 16: no view ids and one class for all pages.
+        assertTrue(s("com.android.settings", "com.android.settings.spa.SpaActivity", listOf("App info", "FocusWall", "Open", "Uninstall", "Force stop")))
+        assertFalse(s("com.android.settings", "com.android.settings.spa.SpaActivity", listOf("All apps", "FocusWall", "Gmail")))
+        assertFalse(s("com.android.settings", "com.android.settings.spa.SpaActivity", listOf("App info", "Gmail", "Uninstall", "Force stop")))
+        val german = ScreenInfo("com.android.settings", "", listOf("FocusWall", "Beenden erzwingen"))
+        assertFalse(ScreenRules.isOwnAppControl(german, "FocusWall"))
+        assertTrue(ScreenRules.isOwnAppControl(german, "FocusWall", setOf("Beenden erzwingen")))
         assertFalse(s("com.whatsapp", "x.DeviceAdminAdd", listOf("FocusWall")))
     }
 

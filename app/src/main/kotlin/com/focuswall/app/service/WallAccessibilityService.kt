@@ -1,8 +1,10 @@
 package com.focuswall.app.service
 
 import android.accessibilityservice.AccessibilityService
+import android.content.res.Resources
 import android.graphics.Rect
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -29,6 +31,7 @@ class WallAccessibilityService : AccessibilityService(), ScreenController {
     private var front: String? = null
     private var scanQueued = false
     private var browserQueued = false
+    private var labels: Pair<LocaleList, Set<String>>? = null
 
     private val scan = Runnable {
         scanQueued = false
@@ -173,7 +176,7 @@ class WallAccessibilityService : AccessibilityService(), ScreenController {
         val options = blocker.strictOptions() ?: return false
         if (settings && (options.preventUninstall || options.blockSettings)) {
             val screen = describe(pkg, className) ?: return false
-            if (ScreenRules.isOwnAppControl(screen, getString(R.string.app_name))) {
+            if (ScreenRules.isOwnAppControl(screen, getString(R.string.app_name), controlLabels())) {
                 blocker.presentStrictSettings(pkg)
                 return true
             }
@@ -186,6 +189,20 @@ class WallAccessibilityService : AccessibilityService(), ScreenController {
             }
         }
         return false
+    }
+
+    /** The Settings app's own button labels, in the language of the phone rather than of this app. */
+    private fun controlLabels(): Set<String> {
+        val system = Resources.getSystem().configuration
+        labels?.takeIf { it.first == system.locales }?.let { return it.second }
+        val found = runCatching {
+            val settings = createPackageContext(SETTINGS, 0).createConfigurationContext(system)
+            ScreenRules.controlLabelResources.mapNotNull { name ->
+                settings.resources.getIdentifier(name, "string", SETTINGS).takeIf { it != 0 }?.let(settings::getString)
+            }.toSet()
+        }.getOrDefault(emptySet())
+        labels = system.locales to found
+        return found
     }
 
     private fun describe(pkg: String, className: String): ScreenInfo? {
@@ -216,5 +233,9 @@ class WallAccessibilityService : AccessibilityService(), ScreenController {
 
     override fun rescan() {
         handler.postDelayed(scan, 300)
+    }
+
+    private companion object {
+        const val SETTINGS = "com.android.settings"
     }
 }
