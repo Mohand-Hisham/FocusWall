@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +44,22 @@ import com.focuswall.app.ui.Routes
 import com.focuswall.app.ui.common.BrickWall
 import com.focuswall.app.ui.common.ChoiceRow
 import com.focuswall.app.ui.common.Confirm
+import com.focuswall.app.ui.common.DayPicker
 import com.focuswall.app.ui.common.Hint
+import com.focuswall.app.ui.common.LengthPicker
 import com.focuswall.app.ui.common.NumberRow
 import com.focuswall.app.ui.common.Page
 import com.focuswall.app.ui.common.Panel
 import com.focuswall.app.ui.common.SectionTitle
 import com.focuswall.app.ui.common.SwitchRow
+import com.focuswall.app.ui.common.condition
 import com.focuswall.app.ui.common.countdown
+import com.focuswall.app.ui.common.days
 import com.focuswall.app.ui.common.duration
+import com.focuswall.app.ui.common.length
 import com.focuswall.app.ui.common.moment
+import com.focuswall.engine.Blocking
+import com.focuswall.engine.Condition
 import com.focuswall.engine.StrictConfig
 import com.focuswall.engine.StrictMode
 import com.focuswall.engine.StrictSession
@@ -100,6 +109,7 @@ private fun StrictSetup(s: StrictState, model: StrictViewModel, open: (String) -
     val adminExplanation = stringResource(R.string.admin_explanation)
     val context = LocalContext.current
     val config by model.config.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { model.backFromEditor() }
     var pin by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<Int?>(null) }
@@ -118,7 +128,7 @@ private fun StrictSetup(s: StrictState, model: StrictViewModel, open: (String) -
         SectionTitle(stringResource(R.string.unlock_method))
         for (method in UnlockMethod.entries) {
             ChoiceRow(stringResource(method.title), config.method == method, { model.edit { it.copy(method = method) }; error = null }, stringResource(method.hint))
-            if (config.method == method) MethodOptions(s, config, model, pin, { pin = it }, repeat) { repeat = it }
+            if (config.method == method) MethodOptions(s, config, model, pin, { pin = it }, repeat, { repeat = it }, open)
         }
     }
     Panel {
@@ -156,7 +166,7 @@ private fun StrictSetup(s: StrictState, model: StrictViewModel, open: (String) -
     Panel {
         SectionTitle(stringResource(R.string.safety_title))
         Hint(stringResource(R.string.safety_emergency))
-        Hint(stringResource(if (s.longSessions) R.string.safety_no_cap else R.string.safety_cap))
+        Hint(stringResource(R.string.safety_no_limit))
         Hint(stringResource(R.string.safety_calls))
     }
     error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
@@ -184,9 +194,7 @@ private fun Summary(s: StrictState, c: StrictConfig) {
     Text(stringResource(R.string.summary_unlock, stringResource(c.method.title)), style = MaterialTheme.typography.titleMedium)
     Text(
         when (c.method) {
-            UnlockMethod.TIMER -> stringResource(
-                R.string.summary_timer, context.duration((if (s.longSessions) c.timerMinutes else c.timerMinutes.coerceAtMost(30)) * 60_000L),
-            )
+            UnlockMethod.TIMER -> stringResource(R.string.summary_timer, context.length(c.timerMinutes))
             UnlockMethod.COOLDOWN -> stringResource(R.string.summary_cooldown, c.cooldownMinutes)
             UnlockMethod.SCHEDULES -> stringResource(
                 if (c.lockAll) R.string.summary_schedules_all else R.string.summary_schedules_followed,
@@ -195,6 +203,7 @@ private fun Summary(s: StrictState, c: StrictConfig) {
             else -> stringResource(c.method.hint)
         },
     )
+    if (c.method == UnlockMethod.SCHEDULES) FollowedDays(s, c)
     Text(stringResource(R.string.summary_locked), style = MaterialTheme.typography.titleMedium)
     val locks = buildList {
         add(R.string.lock_blockings)
@@ -205,15 +214,16 @@ private fun Summary(s: StrictState, c: StrictConfig) {
     }
     for (lock in locks) Text("• " + stringResource(lock))
     Text(stringResource(R.string.safety_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(if (s.longSessions) R.string.safety_no_cap else R.string.safety_cap))
+    Text(stringResource(R.string.safety_no_limit))
     Text(stringResource(R.string.safety_emergency))
 }
 
 @Composable
 private fun MethodOptions(
     s: StrictState, c: StrictConfig, model: StrictViewModel,
-    pin: String, onPin: (String) -> Unit, repeat: String, onRepeat: (String) -> Unit,
+    pin: String, onPin: (String) -> Unit, repeat: String, onRepeat: (String) -> Unit, open: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     Column(Modifier.padding(start = 32.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
         when (c.method) {
             UnlockMethod.PIN -> {
@@ -223,24 +233,52 @@ private fun MethodOptions(
             }
             UnlockMethod.CHARGER -> Unit
             UnlockMethod.TIMER -> {
-                val max = if (s.longSessions) 60 * 24 * 30 else 30
-                NumberRow(stringResource(R.string.minutes), c.timerMinutes.coerceAtMost(max), 1..max, 5) { v -> model.edit { it.copy(timerMinutes = v) } }
+                LengthPicker(c.timerMinutes) { v -> model.edit { it.copy(timerMinutes = v) } }
+                Hint(stringResource(R.string.timer_until, context.moment(s.now + c.timerMinutes * 60_000L, s.now)))
             }
             UnlockMethod.COOLDOWN ->
                 NumberRow(stringResource(R.string.minutes), c.cooldownMinutes, StrictMode.COOLDOWN_RANGE) { v -> model.edit { it.copy(cooldownMinutes = v) } }
             UnlockMethod.SCHEDULES -> {
                 if (s.schedules.isEmpty()) Hint(stringResource(R.string.no_schedules_to_follow))
                 for (b in s.schedules) {
-                    SwitchRow(b.name, b.id in c.scheduleIds, { on ->
+                    val followed = b.id in c.scheduleIds
+                    SwitchRow(b.name, followed, { on ->
                         model.edit { it.copy(scheduleIds = if (on) it.scheduleIds + b.id else it.scheduleIds - b.id) }
                     })
+                    if (followed) FollowedSchedule(b, s.now, { model.toggleDay(b.id, it) }, { model.switchOn(b.id) }) { open(Routes.schedule(b.id)) }
                 }
+                OutlinedButton({
+                    model.creatingSchedule()
+                    open(Routes.schedule(template = "days"))
+                }) { Text(stringResource(R.string.new_schedule)) }
                 ChoiceRow(stringResource(R.string.lock_all_blockings), c.lockAll, { model.edit { it.copy(lockAll = true) } })
                 ChoiceRow(stringResource(R.string.lock_followed_only), !c.lockAll, { model.edit { it.copy(lockAll = false) } })
             }
             UnlockMethod.APPROVAL -> PairingOptions(c, model)
         }
     }
+}
+
+/** The days of one followed schedule. They decide when it blocks and when Strict Mode locks. */
+@Composable
+fun FollowedSchedule(b: Blocking, now: Long, onDay: (Int) -> Unit, onSwitchOn: () -> Unit, onEdit: () -> Unit) {
+    val context = LocalContext.current
+    if (!b.runs(now)) {
+        Text(stringResource(R.string.schedule_is_off), color = MaterialTheme.colorScheme.error)
+        OutlinedButton(onSwitchOn) { Text(stringResource(R.string.switch_on)) }
+    }
+    Text(stringResource(R.string.blocked_on_days), style = MaterialTheme.typography.labelLarge)
+    DayPicker(b.days, onToggle = onDay)
+    val free = Condition.Time.EVERY_DAY - b.days
+    Hint(if (free.isEmpty()) stringResource(R.string.no_free_days) else stringResource(R.string.free_days, context.days(free)))
+    for (c in b.conditions) Hint(context.condition(c))
+    TextButton(onEdit) { Text(stringResource(R.string.edit_schedule)) }
+}
+
+@Composable
+private fun FollowedDays(s: StrictState, c: StrictConfig) {
+    val context = LocalContext.current
+    for (b in s.schedules.filter { it.id in c.scheduleIds }) Hint(stringResource(R.string.schedule_days, b.name, context.days(b.days)))
 }
 
 @Composable
@@ -331,16 +369,17 @@ private fun ActiveStrict(s: StrictState, session: StrictSession, model: StrictVi
         }
         if (method == UnlockMethod.SCHEDULES && unlockedUntil == null) {
             Hint(stringResource(if (s.followedActive) R.string.followed_running else R.string.followed_idle))
+            FollowedDays(s, session.config)
         }
     }
     Panel {
         SectionTitle(stringResource(method.title))
         Hint(stringResource(method.hint))
         when (method) {
-            UnlockMethod.TIMER -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            UnlockMethod.TIMER -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val atCap = session.capAt != null && session.timerEndsAt == session.capAt
-                for (minutes in listOf(5, 15, 60)) {
-                    OutlinedButton({ model.extend(minutes) }, enabled = !atCap) { Text(stringResource(R.string.add_minutes, minutes)) }
+                for (minutes in listOf(15, 30, 60, 120)) {
+                    OutlinedButton({ model.extend(minutes) }, enabled = !atCap) { Text(stringResource(R.string.add_time, context.length(minutes))) }
                 }
             }
             UnlockMethod.COOLDOWN -> {

@@ -14,6 +14,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.focuswall.app.ui.MainActivity
 import com.focuswall.engine.BlockTargets
+import com.focuswall.engine.Blocking
+import com.focuswall.engine.Condition
 import com.focuswall.engine.PinHash
 import com.focuswall.engine.QuickBlock
 import com.focuswall.engine.QuickMode
@@ -30,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 
 /** Runs on an emulator with the real accessibility service switched on. */
 @RunWith(AndroidJUnit4::class)
@@ -141,6 +144,47 @@ class BlockingTest {
         waitFor("the app info page") { device.currentPackageName == "com.android.settings" }
         Thread.sleep(4000 * slowness)
         assertTrue(device.currentPackageName == "com.android.settings")
+    }
+
+    @Test fun strictModeFollowsTheChosenDays() {
+        val launch = CANDIDATES.firstNotNullOf { context.packageManager.getLaunchIntentForPackage(it) }
+        val pkg = launch.`package` ?: launch.component!!.packageName
+        val today = Instant.ofEpochMilli(blocker.clock.now()).atZone(blocker.clock.zone()).dayOfWeek.value
+        // Two days from now, so that midnight cannot fall into this test.
+        val other = (today + 1) % 7 + 1
+        fun days(vararg d: Int) = listOf(Condition.Time(d.toSet(), listOf(Condition.Time.WHOLE_DAY)))
+        val before = runBlocking { blocker.ready().schedules }
+        val schedule = Blocking(name = "Days", targets = BlockTargets(apps = setOf(pkg)), conditions = days(other))
+        runBlocking { assertTrue(blocker.saveSchedule(schedule)) }
+        val saved = runBlocking { blocker.ready().schedules }.first { it !in before }
+        try {
+            runBlocking { assertTrue(blocker.startStrict(StrictConfig(UnlockMethod.SCHEDULES, scheduleIds = setOf(saved.id)))) }
+            assertFalse("A free day locks nothing", blocker.strictLocked())
+            open(launch)
+            waitFor("$pkg to open on a free day") { device.currentPackageName == pkg }
+            Thread.sleep(4000 * slowness)
+            assertNull(device.findObject(By.textContains("behind the wall")))
+            device.pressHome()
+
+            // Allowed because nothing is locked yet. From here on today is a chosen day.
+            runBlocking { assertTrue(blocker.saveSchedule(saved.copy(conditions = days(today, today % 7 + 1)))) }
+            assertTrue(blocker.strictLocked())
+            assertNull("No time limit", runBlocking { blocker.ready() }.strict!!.capAt)
+            open(launch)
+            waitFor("the block page on a chosen day") { device.hasObject(By.textContains("behind the wall")) }
+            runBlocking {
+                assertFalse("The days cannot be changed while locked", blocker.saveSchedule(saved))
+                assertFalse(blocker.deleteSchedule(saved.id))
+                assertNotNull(blocker.unlockWithSchedules().error)
+            }
+        } finally {
+            runBlocking {
+                blocker.editStrict { s, now -> s.copy(unlockedUntil = now + 60_000) }
+                blocker.deleteSchedule(saved.id)
+                blocker.unlockWithSchedules()
+            }
+        }
+        assertNull(runBlocking { blocker.ready() }.strict)
     }
 
     private companion object {

@@ -40,9 +40,11 @@ data class StrictState(
     val followedActive: Boolean,
     val charging: Boolean,
     val schedules: List<Blocking>,
-    val longSessions: Boolean,
     val accessibility: Boolean,
 )
+
+/** False while the schedule is switched off or paused, so that following it would lock nothing. */
+fun Blocking.runs(now: Long): Boolean = enabled && !isPaused(now)
 
 @HiltViewModel
 class StrictViewModel @Inject constructor(
@@ -55,7 +57,7 @@ class StrictViewModel @Inject constructor(
     val state = combine(blocker.rules.filterNotNull(), seconds) { rules, _ ->
         StrictState(
             blocker.clock.now(), rules.strict, blocker.strictLocked(), blocker.followedActive(), blocker.isCharging(),
-            rules.schedules, rules.settings.longStrictSessions, Permissions.accessibility(context),
+            rules.schedules, Permissions.accessibility(context),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(2000), null)
 
@@ -79,6 +81,28 @@ class StrictViewModel @Inject constructor(
     }
 
     fun edit(change: (StrictConfig) -> StrictConfig) { _config.value = change(_config.value) }
+
+    /** Schedules that existed when the person went to create one. */
+    private var before: Set<Long>? = null
+
+    fun creatingSchedule() { before = state.value?.schedules.orEmpty().map { it.id }.toSet() }
+
+    /** Back from the editor: a schedule created there is meant to be followed. */
+    fun backFromEditor() {
+        val old = before ?: return
+        before = null
+        viewModelScope.launch {
+            val created = blocker.ready().schedules.map { it.id }.toSet() - old
+            edit { it.copy(scheduleIds = it.scheduleIds + created) }
+        }
+    }
+
+    fun toggleDay(id: Long, day: Int) = changeSchedule(id) { it.toggleDay(day) }
+    fun switchOn(id: Long) = changeSchedule(id) { it.copy(enabled = true, pausedUntil = null) }
+
+    private fun changeSchedule(id: Long, change: (Blocking) -> Blocking) {
+        viewModelScope.launch { blocker.ready().schedules.firstOrNull { it.id == id }?.let { blocker.saveSchedule(change(it)) } }
+    }
 
     fun beginPairing(name: String) { _pairing.value = Pairing.create(name.trim()) }
     fun cancelPairing() { _pairing.value = null }
@@ -105,7 +129,14 @@ class StrictViewModel @Inject constructor(
             else -> null
         }
         UnlockMethod.APPROVAL -> if (c.approvalSecret == null) com.focuswall.app.R.string.error_not_paired else null
-        UnlockMethod.SCHEDULES -> if (c.scheduleIds.isEmpty()) com.focuswall.app.R.string.error_no_schedules else null
+        UnlockMethod.SCHEDULES -> {
+            val followed = state.value?.schedules.orEmpty().filter { it.id in c.scheduleIds }
+            when {
+                followed.isEmpty() -> com.focuswall.app.R.string.error_no_schedules
+                followed.any { !it.runs(blocker.clock.now()) } -> com.focuswall.app.R.string.error_schedule_off
+                else -> null
+            }
+        }
         else -> null
     }
 

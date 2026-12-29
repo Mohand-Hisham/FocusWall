@@ -24,6 +24,7 @@ The phases were written together and committed in this order, so the earlier com
 ## State of testing
 
 - 28 December 2026, version 1.0.4: lint and all unit tests pass. On an Android 9 emulator the device tests pass, the release APK starts, survives 350 random events, and updates over an older version. The blocking service returns after a restart, an update and process death.
+- 29 December 2026, version 1.0.5: the 30-minute limit of Strict Mode is gone at the owner's request, and days can be picked on the Strict Mode screen. Lint, all unit tests and the five device tests pass on Android 9; following chosen days and a 2-hour timer were also started by hand in the release APK, installed over 1.0.4.
 - The GitHub workflow has not run yet. GitHub refuses to start jobs: "your account is locked due to a billing issue". Until that is solved, nothing has been tested on Android 16, and releases have to be published by hand.
 
 ## Known limits

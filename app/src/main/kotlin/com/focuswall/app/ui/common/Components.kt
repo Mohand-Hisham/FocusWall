@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +63,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.focuswall.app.R
+import com.focuswall.engine.StrictMode
+import java.time.format.TextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -198,6 +202,38 @@ fun NumberRow(title: String, value: Int, range: IntRange, step: Int = 1, onChang
             Icon(Icons.Rounded.Add, stringResource(R.string.more_of))
         }
     }
+}
+
+/** All seven days at once, in the order of the person's calendar. */
+@Composable
+fun DayPicker(days: Set<Int>, enabled: Boolean = true, onToggle: (Int) -> Unit) {
+    val context = LocalContext.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (day in context.weekDays()) {
+            FilterChip(
+                day.value in days, { onToggle(day.value) },
+                { Text(day.getDisplayName(TextStyle.SHORT, context.locale)) }, enabled = enabled,
+            )
+        }
+    }
+}
+
+/** Any length up to a year: common lengths to tap, and days, hours and minutes for the rest. */
+@Composable
+fun LengthPicker(minutes: Int, onChange: (Int) -> Unit) {
+    val context = LocalContext.current
+    fun set(value: Int) = onChange(value.coerceIn(1, StrictMode.MAX_TIMER_MINUTES))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (preset in listOf(30, 60, 120, 240, 480, 1440, 7 * 1440)) {
+            FilterChip(minutes == preset, { set(preset) }, { Text(context.length(preset)) })
+        }
+    }
+    val days = minutes / 1440
+    val hours = minutes / 60 % 24
+    val rest = minutes % 60
+    NumberRow(stringResource(R.string.days), days, 0..365) { set(it * 1440 + hours * 60 + rest) }
+    NumberRow(stringResource(R.string.hours), hours, 0..23) { set(days * 1440 + it * 60 + rest) }
+    NumberRow(stringResource(R.string.minutes), rest, 0..59, 5) { set(days * 1440 + hours * 60 + it) }
 }
 
 @Composable

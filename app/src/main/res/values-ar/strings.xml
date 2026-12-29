@@ -7,7 +7,6 @@
     <string name="done">تم</string>
     <string name="add">إضافة</string>
     <string name="delete">حذف</string>
-    <string name="enable">تشغيل</string>
     <string name="stop">إيقاف</string>
     <string name="choose">اختيار</string>
     <string name="name">الاسم</string>
@@ -250,8 +249,6 @@
     <string name="lock_restart_hint">تبقى التطبيقات مغلقة أول 3 دقائق بعد إعادة التشغيل. تعمل المكالمات.</string>
     <string name="safety_title">طريقك للخروج</string>
     <string name="safety_emergency">يمكنك طلب فتح طارئ في أي وقت. يُفتح الوضع الصارم بعد 24 ساعة مهما كانت الطريقة.</string>
-    <string name="safety_cap">تنهي هذه النسخة التجريبية كل جلسة صارمة بعد 30 دقيقة كحد أقصى. يمكنك السماح بجلسات أطول من الإعدادات.</string>
-    <string name="safety_no_cap">الجلسات الطويلة مسموح بها، لذلك يستمر الوضع الصارم حتى يُفتح بطريقته أو بالفتح الطارئ.</string>
     <string name="safety_calls">لا تُحظر أبدًا المكالمات ومكالمات الطوارئ ولوحة المفاتيح والشاشة الرئيسية. بعد انتهاء الوضع الصارم يمكن إلغاء تثبيت FocusWall بشكل عادي.</string>
     <string name="review_and_start">راجع وابدأ</string>
     <string name="review_title">بدء الوضع الصارم؟</string>
@@ -295,7 +292,6 @@
     <string name="ends_by_cap">ثم ينتهي الوضع الصارم بسبب حد الأمان البالغ 30 دقيقة.</string>
     <string name="followed_running">أحد الجداول المتبعة نشط، لذلك يبقى القفل قائمًا.</string>
     <string name="followed_idle">لا يوجد جدول متبع نشط، لذلك لا شيء مقفل الآن.</string>
-    <string name="add_minutes">+%1$d د</string>
     <string name="start_cooldown">اطلب فتح القفل</string>
     <string name="keep_strict">لا بأس، أبقه مفعّلًا</string>
     <string name="cooldown_ready">انتهت المهلة. افتح القفل خلال 5 دقائق.</string>
@@ -417,9 +413,6 @@
     <string name="beginning_of_day">بداية اليوم</string>
     <string name="beginning_of_day_hint">تبدأ الحدود اليومية والإحصاءات من جديد عند %1$s. اختر ساعة متأخرة إذا كنت تسهر بعد منتصف الليل.</string>
     <string name="hour">الساعة (0–23)</string>
-    <string name="long_sessions">السماح بالوضع الصارم لأكثر من 30 دقيقة</string>
-    <string name="long_sessions_hint">متوقف أثناء التجربة. شغّله بعد أن تتأكد من أن كل شيء يعمل على هاتفك.</string>
-    <string name="long_sessions_confirm">بدون هذا الحد لا ينتهي الوضع الصارم إلا بالطريقة التي تختارها أو بالفتح الطارئ بعد 24 ساعة. جرّب بضع جلسات قصيرة أولًا.</string>
     <string name="backup">النسخ الاحتياطي</string>
     <string name="backup_hint">يحفظ الجداول والحظر السريع والإعدادات في ملف تختاره. لا يشمل رموز PIN والاقترانات.</string>
     <string name="include_stats">تضمين الإحصاءات</string>
@@ -469,6 +462,21 @@
     <string name="widget_strict_description">معرفة ما إذا كان الوضع الصارم مفعّلًا</string>
     <string name="widget_usage_description">وقت الشاشة اليوم والتطبيق الأكثر استخدامًا</string>
     <string name="service_stalled">خدمة إمكانية الوصول مفعّلة لكن Android لم يشغّلها. أوقفها ثم شغّلها من جديد. إذا لم ينفع ذلك فأعد تشغيل الهاتف.</string>
+    <string name="days">الأيام</string>
+    <string name="hours">الساعات</string>
+    <string name="duration_d">%1$d ي</string>
+    <string name="timer_until">حتى %1$s</string>
+    <string name="add_time">+%1$s</string>
+    <string name="safety_no_limit">لا يوجد حد زمني: يستمر الوضع الصارم حتى تنهيه طريقة الفتح أو الفتح الطارئ.</string>
+    <string name="error_schedule_off">أحد الجداول التي اخترتها متوقف. شغّله أولًا.</string>
+    <string name="schedule_is_off">هذا الجدول متوقف أو موقوف مؤقتًا، لذلك لا يحظر شيئًا.</string>
+    <string name="switch_on">تشغيل</string>
+    <string name="blocked_on_days">محظور ومقفل في هذه الأيام</string>
+    <string name="free_days">متاح في: %1$s</string>
+    <string name="no_free_days">لا توجد أيام متاحة. اضغط على يوم لتركه متاحًا.</string>
+    <string name="schedule_days">%1$s: %2$s</string>
+    <string name="template_days">أيام محددة</string>
+    <string name="template_days_hint">يحظر ما تختاره طوال اليوم في الأيام التي تحددها</string>
     <plurals name="condition_launches_daily">
         <item quantity="zero">بعد %d مرة فتح في اليوم</item>
         <item quantity="one">بعد %d مرة فتح في اليوم</item>

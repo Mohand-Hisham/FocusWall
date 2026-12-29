@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focuswall.app.R
 import com.focuswall.app.ui.common.ChoiceRow
 import com.focuswall.app.ui.common.Hint
+import com.focuswall.app.ui.common.LengthPicker
 import com.focuswall.app.ui.common.NumberRow
 import com.focuswall.app.ui.common.Page
 import com.focuswall.app.ui.common.Panel
@@ -79,7 +80,7 @@ fun QuickBlockContent(quick: QuickBlock, onBack: () -> Unit, onPick: () -> Unit,
                     { save { it.copy(mode = QuickMode.TIMER) } }, stringResource(R.string.mode_timer_hint),
                 )
                 if (quick.mode == QuickMode.TIMER) {
-                    NumberRow(stringResource(R.string.minutes), quick.timerMinutes, 1..1440, 5) { v -> save { it.copy(timerMinutes = v) } }
+                    LengthPicker(quick.timerMinutes) { v -> save { it.copy(timerMinutes = v) } }
                 }
                 ChoiceRow(
                     stringResource(R.string.mode_pomodoro), quick.mode == QuickMode.POMODORO,

@@ -5,18 +5,46 @@ import org.junit.Test
 
 class StrictTest {
     private val end = UnlockGoal.End
-    private fun start(method: UnlockMethod, long: Boolean = true, edit: (StrictConfig) -> StrictConfig = { it }) =
-        StrictMode.start(edit(StrictConfig(method)), 0, long)
+    private fun start(method: UnlockMethod, edit: (StrictConfig) -> StrictConfig = { it }) =
+        StrictMode.start(edit(StrictConfig(method)), 0)
 
-    @Test fun everySessionIsCappedAt30MinutesByDefault() {
-        for (method in UnlockMethod.entries) {
-            val s = start(method, long = false) { it.copy(timerMinutes = 600) }
-            assertNotNull(StrictMode.tick(s, 30 * MINUTE - 1))
-            assertNull("$method", StrictMode.tick(s, 30 * MINUTE))
-            assertFalse(StrictMode.isLocked(s, 30 * MINUTE, followedActive = true))
+    @Test fun noSessionEndsByItselfExceptTheTimer() {
+        for (method in UnlockMethod.entries - UnlockMethod.TIMER) {
+            assertTrue("$method", StrictMode.isLocked(start(method), 90 * DAY, followedActive = true))
         }
-        val s = start(UnlockMethod.TIMER, long = false) { it.copy(timerMinutes = 20) }
-        assertEquals(30 * MINUTE, StrictMode.extendTimer(s, 60, 0).timerEndsAt)
+        for (minutes in listOf(30, 60, 120, 1440, 30 * 1440)) {
+            val s = start(UnlockMethod.TIMER) { it.copy(timerMinutes = minutes) }
+            assertTrue(StrictMode.isLocked(s, minutes * MINUTE - 1, false))
+            assertNull(StrictMode.tick(s, minutes * MINUTE))
+        }
+    }
+
+    @Test fun sessionsOfOlderVersionsKeepTheirLimit() {
+        val s = start(UnlockMethod.PIN).copy(capAt = 30 * MINUTE)
+        assertNotNull(StrictMode.tick(s, 30 * MINUTE - 1))
+        assertNull(StrictMode.tick(s, 30 * MINUTE))
+    }
+
+    /** Sunday and Monday chosen, week after week, with the other days free. 2026-03-02 is a Monday. */
+    @Test fun followedDaysLockAndFreeDaysDoNot() {
+        var b = schedule(targets = BlockTargets(apps = setOf("a")))
+        for (day in 2..6) b = b.toggleDay(day)
+        assertEquals(setOf(1, 7), b.days)
+        val s = StrictMode.start(StrictConfig(UnlockMethod.SCHEDULES, scheduleIds = setOf(b.id)), at("2026-03-01T12:00"))
+        for (day in 1..21) {
+            val now = at("2026-03-%02dT15:00".format(day))
+            val chosen = day % 7 == 1 || day % 7 == 2
+            val active = BlockEngine.status(b, ctx(now)) is ScheduleStatus.Active
+            assertEquals("day $day", chosen, active)
+            assertEquals("day $day", chosen, StrictMode.isLocked(s, now, active))
+        }
+    }
+
+    @Test fun togglingADayKeepsHoursAndOtherConditions() {
+        val time = Condition.Time(setOf(1, 2), listOf(Interval(540, 1020)))
+        val b = schedule(Condition.Usage(5, Period.DAILY), time)
+        assertEquals(listOf(Condition.Usage(5, Period.DAILY), time.copy(days = setOf(2))), b.toggleDay(1).conditions)
+        assertEquals("the last day stays", setOf(2), b.toggleDay(1).toggleDay(2).days)
     }
 
     @Test fun timerCanOnlyBeExtended() {
@@ -103,7 +131,7 @@ class StrictTest {
     }
 
     @Test fun nextChangeIsTheNearestMoment() {
-        val s = StrictMode.requestEmergency(start(UnlockMethod.TIMER, long = false) { it.copy(timerMinutes = 10) }, 0)
+        val s = StrictMode.requestEmergency(start(UnlockMethod.TIMER) { it.copy(timerMinutes = 10) }, 0)
         assertEquals(10 * MINUTE, StrictMode.nextChange(s, 0))
     }
 

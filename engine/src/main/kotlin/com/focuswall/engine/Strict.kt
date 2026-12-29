@@ -30,7 +30,7 @@ data class StrictSession(
     val startedAt: Long,
     /** End of the timer method. */
     val timerEndsAt: Long? = null,
-    /** Safety cap; set unless longer sessions were enabled in settings. */
+    /** Only in sessions started by version 1.0.4 or older, which ended after 30 minutes. */
     val capAt: Long? = null,
     val cooldownStartedAt: Long? = null,
     val unlockedUntil: Long? = null,
@@ -64,21 +64,20 @@ enum class UnlockError { WRONG_PIN, WRONG_CODE, TOO_MANY_ATTEMPTS, NOT_CHARGING,
 data class UnlockResult(val session: StrictSession?, val error: UnlockError? = null)
 
 object StrictMode {
-    const val SAFETY_CAP = 30 * MINUTE
     const val EMERGENCY_DELAY = 24 * HOUR
     const val COOLDOWN_WINDOW = 5 * MINUTE
     const val RESTART_LOCK = 3 * MINUTE
-    const val MAX_TIMER_MINUTES = 60 * 24 * 60
+    /** One year. A longer timer is almost certainly a typing mistake. */
+    const val MAX_TIMER_MINUTES = 60 * 24 * 365
     val COOLDOWN_RANGE = 2..10
 
-    fun start(config: StrictConfig, now: Long, longSessions: Boolean): StrictSession {
-        val cap = if (longSessions) null else now + SAFETY_CAP
+    fun start(config: StrictConfig, now: Long): StrictSession {
         val timer = if (config.method == UnlockMethod.TIMER) {
-            minOf(now + config.timerMinutes.coerceIn(1, MAX_TIMER_MINUTES) * MINUTE, cap ?: Long.MAX_VALUE)
+            now + config.timerMinutes.coerceIn(1, MAX_TIMER_MINUTES) * MINUTE
         } else {
             null
         }
-        return StrictSession(config.copy(cooldownMinutes = config.cooldownMinutes.coerceIn(COOLDOWN_RANGE)), now, timer, cap)
+        return StrictSession(config.copy(cooldownMinutes = config.cooldownMinutes.coerceIn(COOLDOWN_RANGE)), now, timer)
     }
 
     /** Applies the passing of time. Returns null once Strict Mode is over. */

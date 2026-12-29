@@ -37,8 +37,6 @@ enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 data class AppSettings(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val dayStartHour: Int = 0,
-    /** Off in this release: every Strict Mode session then ends after 30 minutes at the latest. */
-    val longStrictSessions: Boolean = false,
     val onboardingDone: Boolean = false,
     val accessibilityConsent: Boolean = false,
     val finishedLessons: Set<Int> = emptySet(),

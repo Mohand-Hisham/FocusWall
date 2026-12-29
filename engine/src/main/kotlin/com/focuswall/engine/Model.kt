@@ -42,7 +42,13 @@ sealed interface Condition {
     /** [days] use ISO numbering, Monday = 1. */
     @Serializable
     @SerialName("time")
-    data class Time(val days: Set<Int>, val intervals: List<Interval>) : Condition
+    data class Time(val days: Set<Int>, val intervals: List<Interval>) : Condition {
+        companion object {
+            val EVERY_DAY = (1..7).toSet()
+            /** Equal start and end mean the whole day. */
+            val WHOLE_DAY = Interval(0, 0)
+        }
+    }
 
     /** Met once the blocked items together were used for [minutes] within the period. */
     @Serializable
@@ -82,6 +88,18 @@ data class Blocking(
     val blockLaunch: Boolean = true,
     val blockNotifications: Boolean = false,
 ) {
+    /** Days on which this can block, Monday = 1. */
+    val days: Set<Int> get() = conditions.filterIsInstance<Condition.Time>().firstOrNull()?.days ?: Condition.Time.EVERY_DAY
+
+    /** Adds or removes one day and keeps the hours. The last day cannot be removed. */
+    fun toggleDay(day: Int): Blocking {
+        val next = if (day in days) days - day else days + day
+        if (next.isEmpty()) return this
+        val time = conditions.filterIsInstance<Condition.Time>().firstOrNull()
+            ?: return copy(conditions = conditions + Condition.Time(next, listOf(Condition.Time.WHOLE_DAY)))
+        return copy(conditions = conditions.map { if (it == time) time.copy(days = next) else it })
+    }
+
     fun isPaused(now: Long): Boolean = pausedUntil != null && now < pausedUntil
 }
 

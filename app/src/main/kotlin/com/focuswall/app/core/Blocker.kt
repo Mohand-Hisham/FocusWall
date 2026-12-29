@@ -619,8 +619,7 @@ class Blocker @Inject constructor(
     suspend fun saveSettings(edit: (AppSettings) -> AppSettings): Boolean = writing.withLock {
         val old = ready().settings
         val new = edit(old)
-        val softens = new.dayStartHour != old.dayStartHour || new.longStrictSessions != old.longStrictSessions
-        if (softens && strictLocked()) return@withLock false
+        if (new.dayStartHour != old.dayStartHour && strictLocked()) return@withLock false
         apply { it.copy(settings = new) }
         if (new.dayStartHour != old.dayStartHour) reloadLedger()
         true
@@ -633,7 +632,7 @@ class Blocker @Inject constructor(
         if (rules.strict != null) return@withLock false
         val zone = clock.zone().id
         clock.setGuard(true, zone)
-        val session = StrictMode.start(config, clock.now(), rules.settings.longStrictSessions).copy(zoneId = zone)
+        val session = StrictMode.start(config, clock.now()).copy(zoneId = zone)
         apply { it.copy(strict = session) }
         store.strictDraft.set(config.copy(pin = null, approvalSecret = null))
         true
@@ -688,8 +687,6 @@ class Blocker @Inject constructor(
                 settings = backup.settings.copy(
                     onboardingDone = it.settings.onboardingDone,
                     accessibilityConsent = it.settings.accessibilityConsent,
-                    // Lifting the safety limit is a decision for this device, not for a file.
-                    longStrictSessions = it.settings.longStrictSessions,
                     dayStartHour = backup.settings.dayStartHour.coerceIn(0, 23),
                 ),
             )

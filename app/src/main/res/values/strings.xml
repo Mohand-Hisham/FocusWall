@@ -8,7 +8,6 @@
     <string name="done">Done</string>
     <string name="add">Add</string>
     <string name="delete">Delete</string>
-    <string name="enable">Turn on</string>
     <string name="stop">Stop</string>
     <string name="choose">Choose</string>
     <string name="name">Name</string>
@@ -251,8 +250,6 @@
     <string name="lock_restart_hint">Apps stay closed for the first 3 minutes after a restart. Calls still work.</string>
     <string name="safety_title">Your way out</string>
     <string name="safety_emergency">You can request an emergency unlock at any time. It opens Strict Mode 24 hours later, whatever the method.</string>
-    <string name="safety_cap">This test version ends every Strict Mode session after 30 minutes at the latest. You can allow longer sessions in Settings.</string>
-    <string name="safety_no_cap">Longer sessions are allowed, so Strict Mode lasts until it is unlocked by its method or by the emergency unlock.</string>
     <string name="safety_calls">Phone calls, emergency calls, the keyboard and your home screen are never blocked. Once Strict Mode ends, FocusWall can be uninstalled normally.</string>
     <string name="review_and_start">Review and start</string>
     <string name="review_title">Start Strict Mode?</string>
@@ -296,7 +293,6 @@
     <string name="ends_by_cap">Then Strict Mode ends because of the 30-minute safety limit.</string>
     <string name="followed_running">A schedule you follow is active, so everything stays locked.</string>
     <string name="followed_idle">None of the followed schedules is active, so nothing is locked right now.</string>
-    <string name="add_minutes">+%1$d min</string>
     <string name="start_cooldown">Ask to unlock</string>
     <string name="keep_strict">Never mind, keep it on</string>
     <string name="cooldown_ready">The wait is over. Unlock within 5 minutes.</string>
@@ -418,9 +414,6 @@
     <string name="beginning_of_day">Beginning of the day</string>
     <string name="beginning_of_day_hint">Daily limits and statistics start again at %1$s. Choose a later hour if you stay up past midnight.</string>
     <string name="hour">Hour (0–23)</string>
-    <string name="long_sessions">Allow Strict Mode over 30 minutes</string>
-    <string name="long_sessions_hint">Off for testing. Turn it on once you have seen that everything works on your phone.</string>
-    <string name="long_sessions_confirm">Without the limit, only the method you choose or the 24-hour emergency unlock can end Strict Mode. Try a few short sessions first.</string>
     <string name="backup">Backup</string>
     <string name="backup_hint">Saves schedules, Quick Block and settings to a file you choose. PINs and pairings are not included.</string>
     <string name="include_stats">Include statistics</string>
@@ -470,6 +463,21 @@
     <string name="widget_strict_description">See whether Strict Mode is on</string>
     <string name="widget_usage_description">Today’s screen time and most used app</string>
     <string name="service_stalled">The accessibility service is on, but Android has not started it. Turn it off and on again. If that does not help, restart the phone.</string>
+    <string name="days">Days</string>
+    <string name="hours">Hours</string>
+    <string name="duration_d">%1$d d</string>
+    <string name="timer_until">Until %1$s</string>
+    <string name="add_time">+%1$s</string>
+    <string name="safety_no_limit">There is no time limit: Strict Mode lasts until its unlock method or the emergency unlock ends it.</string>
+    <string name="error_schedule_off">A schedule you chose is switched off. Switch it on first.</string>
+    <string name="schedule_is_off">This schedule is switched off or paused, so it blocks nothing.</string>
+    <string name="switch_on">Switch on</string>
+    <string name="blocked_on_days">Blocked and locked on these days</string>
+    <string name="free_days">Free on: %1$s</string>
+    <string name="no_free_days">No free days. Tap a day to leave it free.</string>
+    <string name="schedule_days">%1$s: %2$s</string>
+    <string name="template_days">Chosen days</string>
+    <string name="template_days_hint">Blocks what you choose all day, on the days you pick</string>
     <plurals name="condition_launches_daily">
         <item quantity="one">After %d opening per day</item>
         <item quantity="other">After %d openings per day</item>

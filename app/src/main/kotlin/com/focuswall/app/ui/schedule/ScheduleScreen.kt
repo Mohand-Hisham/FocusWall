@@ -47,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focuswall.app.R
 import com.focuswall.app.ui.common.Confirm
+import com.focuswall.app.ui.common.DayPicker
 import com.focuswall.app.ui.common.Hint
 import com.focuswall.app.ui.common.LinkRow
 import com.focuswall.app.ui.common.Page
@@ -179,6 +180,7 @@ fun ScheduleContent(
                     LinkRow(stringResource(kind.title), kind.icon, { onCondition(kind) }, context.condition(c)) {
                         IconButton({ remove(c) }) { Icon(Icons.Rounded.Close, stringResource(R.string.remove_entry, stringResource(kind.title))) }
                     }
+                    if (c is Condition.Time) DayPicker(c.days, enabled = !d.locked) { day -> edit { it.toggleDay(day) } }
                 }
                 val unused = ConditionKind.entries.filter { it.of(b) == null }
                 if (unused.isNotEmpty()) Text(stringResource(R.string.add_condition), style = MaterialTheme.typography.labelLarge)

@@ -59,9 +59,10 @@ import com.focuswall.app.ui.common.Hint
 import com.focuswall.app.ui.common.Page
 import com.focuswall.app.ui.common.Panel
 import com.focuswall.app.ui.common.SectionTitle
+import com.focuswall.app.ui.common.condition
 import com.focuswall.app.ui.common.countdown
 import com.focuswall.app.ui.common.duration
-import com.focuswall.app.ui.common.condition
+import com.focuswall.app.ui.common.length
 import com.focuswall.app.ui.common.scheduleIcon
 import com.focuswall.app.ui.common.scheduleStatus
 import com.focuswall.app.ui.common.targetsSummary
@@ -183,7 +184,7 @@ private fun QuickCard(s: HomeState, onToggle: () -> Unit, onEdit: () -> Unit) {
         val headline = when (phase) {
             QuickPhase.Idle -> when (s.quick.mode) {
                 QuickMode.OPEN -> stringResource(R.string.quick_ready_open)
-                QuickMode.TIMER -> stringResource(R.string.quick_ready_timer, context.duration(s.quick.timerMinutes * 60_000L))
+                QuickMode.TIMER -> stringResource(R.string.quick_ready_timer, context.length(s.quick.timerMinutes))
                 QuickMode.POMODORO -> stringResource(R.string.quick_ready_pomodoro, s.quick.rounds, s.quick.focusMinutes, s.quick.breakMinutes)
             }
             is QuickPhase.Focus -> until?.let { context.countdown(it - s.now) } ?: stringResource(R.string.quick_running_open)

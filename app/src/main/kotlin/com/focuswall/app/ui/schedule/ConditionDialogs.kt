@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -43,17 +41,15 @@ import androidx.compose.ui.unit.dp
 import com.focuswall.app.R
 import com.focuswall.app.core.Permissions
 import com.focuswall.app.ui.common.ChoiceRow
+import com.focuswall.app.ui.common.DayPicker
 import com.focuswall.app.ui.common.Hint
 import com.focuswall.app.ui.common.NumberRow
 import com.focuswall.app.ui.common.clockTime
-import com.focuswall.app.ui.common.locale
-import com.focuswall.app.ui.common.weekDays
 import com.focuswall.engine.Condition
 import com.focuswall.engine.Interval
 import com.focuswall.engine.Period
-import kotlinx.coroutines.delay
-import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 @Composable
 fun ConditionDialog(kind: ConditionKind, current: Condition?, model: ScheduleViewModel, onDismiss: () -> Unit, onSave: (Condition) -> Unit) {
@@ -94,15 +90,7 @@ private fun TimeEditor(c: Condition.Time, onChange: (Condition.Time) -> Unit) {
     val context = LocalContext.current
     // Which time is being picked: interval index and whether it is the start.
     var picking by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-        for (day in context.weekDays()) {
-            val on = day.value in c.days
-            FilterChip(
-                on, { onChange(c.copy(days = if (on) c.days - day.value else c.days + day.value)) },
-                { Text(day.getDisplayName(TextStyle.SHORT, context.locale)) },
-            )
-        }
-    }
+    DayPicker(c.days) { day -> onChange(c.copy(days = if (day in c.days) c.days - day else c.days + day)) }
     c.intervals.forEachIndexed { i, interval ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton({ picking = i to true }, Modifier.weight(1f)) { Text(context.clockTime(interval.start), maxLines = 1) }

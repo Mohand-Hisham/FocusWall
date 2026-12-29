@@ -9,7 +9,7 @@ A free focus app for Android that blocks distracting apps, websites and notifica
 - **Quick Block**: apps, websites and keywords, open-ended, with a timer or in Pomodoro rounds.
 - **Schedules**: time, usage limit, launch count, location and Wi-Fi conditions. A schedule blocks only while all of its conditions are met.
 - **Blocklists and allowlists**, notification blocking, adult websites, unsupported browsers, newly installed apps and recognisable purchase screens.
-- **Strict Mode**: unlock by PIN, charger, timer, cooldown, schedules or a trusted person's offline code. There is always an emergency unlock after 24 hours, and sessions end after 30 minutes unless longer ones are allowed in Settings.
+- **Strict Mode**: unlock by PIN, charger, timer, cooldown, schedules or a trusted person's offline code. There is always an emergency unlock after 24 hours. The timer can be set to any length up to a year, and the days to lock can be picked on the Strict Mode screen.
 - **Statistics**, home screen widgets, short lessons, four icons, light and dark theme, file backup, English and Arabic.
 
 ## Signing key: testing only

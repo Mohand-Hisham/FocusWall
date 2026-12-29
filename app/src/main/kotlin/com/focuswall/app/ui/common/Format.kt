@@ -37,6 +37,13 @@ fun Context.duration(millis: Long): String {
     }
 }
 
+/** A chosen length, with days from two days on: 2 d 3 h. */
+fun Context.length(minutes: Int): String {
+    if (minutes < 2 * 1440) return duration(minutes * MINUTE)
+    val days = getString(R.string.duration_d, minutes / 1440)
+    return if (minutes % 1440 == 0) days else days + " " + duration(minutes % 1440 * MINUTE)
+}
+
 /** Ticking form: 1:05:09 or 24:59. */
 fun Context.countdown(millis: Long): String {
     val s = (millis.coerceAtLeast(0) + 999) / 1000

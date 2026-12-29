@@ -65,7 +65,6 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit, model: SettingsVi
 
     var withUsage by rememberSaveable { mutableStateOf(true) }
     var restoring by remember { mutableStateOf<Uri?>(null) }
-    var enablingLong by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     var icon by remember { mutableStateOf(model.currentIcon()) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -119,14 +118,6 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit, model: SettingsVi
                 NumberRow(stringResource(R.string.hour), s.dayStartHour, 0..23) { v -> model.edit(::refused) { it.copy(dayStartHour = v) } }
             }
             Panel {
-                SectionTitle(stringResource(R.string.strict_mode))
-                SwitchRow(
-                    stringResource(R.string.long_sessions), s.longStrictSessions,
-                    { on -> if (on) enablingLong = true else model.edit(::refused) { it.copy(longStrictSessions = false) } },
-                    stringResource(R.string.long_sessions_hint), enabled = !strictActive,
-                )
-            }
-            Panel {
                 SectionTitle(stringResource(R.string.backup))
                 Hint(stringResource(R.string.backup_hint))
                 SwitchRow(stringResource(R.string.include_stats), withUsage, { withUsage = it })
@@ -147,12 +138,6 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit, model: SettingsVi
                 }) { Text(stringResource(R.string.uninstall)) }
             }
         }
-    }
-    if (enablingLong) {
-        Confirm(
-            stringResource(R.string.long_sessions), stringResource(R.string.long_sessions_confirm), stringResource(R.string.enable),
-            { enablingLong = false },
-        ) { model.edit(::refused) { it.copy(longStrictSessions = true) } }
     }
     if (clearing) {
         Confirm(

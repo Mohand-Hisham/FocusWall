@@ -52,6 +52,9 @@ object Templates {
 
     val all = listOf(
         Template("blank", "shield", R.string.template_blank, R.string.template_blank_hint) { Blocking(name = "") },
+        Template("days", "shield", R.string.template_days, R.string.template_days_hint) {
+            Blocking(name = it.getString(R.string.template_days), conditions = listOf(Condition.Time(workDays(it), listOf(Condition.Time.WHOLE_DAY))))
+        },
         Template("work", "work", R.string.template_work, R.string.template_work_hint, all3) {
             Blocking(name = it.getString(R.string.template_work), icon = "work", conditions = listOf(time(workDays(it), 9 * 60, 17 * 60)))
         },

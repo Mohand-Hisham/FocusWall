@@ -28,7 +28,11 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - name: Lint and unit tests
-        run: ./gradlew :engine:test :app:lintDebug :app:testDebugUnitTest --continue --stacktrace
+        # Lint can crash while the same classes are still being compiled, so it runs on its own.
+        run: |
+          tests=0; ./gradlew :engine:test :app:testDebugUnitTest --continue --stacktrace || tests=$?
+          ./gradlew :app:lintDebug --stacktrace
+          exit $tests
       - name: Signed release APK
         run: |
           ./gradlew :app:assembleRelease --stacktrace
