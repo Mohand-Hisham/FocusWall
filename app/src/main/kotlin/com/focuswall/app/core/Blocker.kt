@@ -358,8 +358,12 @@ class Blocker @Inject constructor(
 
     private fun checkOther(pkg: String) {
         val decision = decide(Subject.App(pkg, Phase.IN_USE), engineContext()) as? Decision.Block ?: return
+        // Home closes the split screen. Only then the block page, or home would cover it.
         controller?.goHome()
-        present(decision, pkg, null)
+        scope.launch {
+            delay(500)
+            present(decision, pkg, null)
+        }
     }
 
     private fun present(decision: Decision.Block, pkg: String, host: String?) {
@@ -391,11 +395,13 @@ class Blocker @Inject constructor(
     /** Shows the block page for one of this app's own system pages. */
     fun presentStrictSettings(pkg: String) {
         scope.launch {
-            controller?.goHome()
             present(
                 Decision.Block(STRICT_MODE_ID, "", MatchKind.STRICT_SETTINGS, emptyList(), null),
                 pkg, null,
             )
+            // Going home at the same moment would hide the block page, so that is only the second line of defence.
+            delay(700)
+            controller?.let { if (it.foregroundPackage() == pkg) it.goHome() }
         }
     }
 

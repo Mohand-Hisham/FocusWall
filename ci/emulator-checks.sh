@@ -33,6 +33,8 @@ if [ "$mode" = full ]; then
   echo "== Blocking tests with the real accessibility service"
   adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
   adb shell am set-debug-app --persistent com.android.chrome
+  # Otherwise Chrome covers its first page with a question about notifications.
+  adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
   adb uninstall "$pkg"
   adb logcat -G 16M; adb logcat -c
   ./gradlew :app:connectedDebugAndroidTest || {
